@@ -1,0 +1,207 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1,viewport-fit=cover"
+    />
+    <meta name="referrer" content="no-referrer" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'self'; img-src 'self' data: blob:; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; connect-src 'self'; worker-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'"
+    />
+    <title>守时 · 限时值班台</title>
+    <link rel="icon" href="data:," />
+    <link rel="stylesheet" href="./style.css" />
+    <script defer src="./rules.js"></script>
+    <script defer src="./app.js"></script>
+  </head>
+  <body data-project="08">
+    <header>
+      <div class="wrap top">
+        <div class="brand">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <circle cx="12" cy="13" r="8.5" />
+            <path d="M12 8v5l3 2M9 2h6M19 4l2 2" /></svg
+          ><strong>守时</strong><em>SHOUSHI</em>
+        </div>
+        <nav>
+          <a href="references.html" target="_blank" rel="noopener">模型与引用</a
+          ><a
+            href="https://github.com/yizhongzhang1227-ops/shoushi-browser"
+            target="_blank"
+            rel="noopener noreferrer"
+            >GitHub ↗</a
+          >
+        </nav>
+      </div>
+    </header>
+    <main class="wrap">
+      <div class="intro">
+        <div>
+          <h1>限时值班台</h1>
+          <p>按机位核对遮面停留与大件线索。手动开启后才分析，到时自动关闭。</p>
+        </div>
+        <div class="btns">
+          <button id="sample">图形演练</button
+          ><button id="pick" class="primary">
+            <span>＋</span> 选择本机图片</button
+          ><input
+            type="file"
+            id="files"
+            accept="image/jpeg,image/png,image/webp"
+            multiple
+            hidden
+          />
+        </div>
+      </div>
+      <div class="privacy">
+        <div class="lock">本机处理</div>
+        <span
+          >仅限获准使用的静态图片，禁止真实监控。单次最多 24
+          张，识别结果须人工复核。</span
+        >
+      </div>
+      <div id="loader" hidden>
+        <div>
+          <strong id="info" role="status"></strong
+          ><button id="cancel">停止</button>
+        </div>
+        <progress id="meter"></progress>
+      </div>
+      <div id="alert" role="alert" hidden></div>
+      <div class="layout">
+        <div class="work">
+          <section class="viewer">
+            <div class="viewtop">
+              <span class="pill" id="source">图形演练</span
+              ><small id="meta"></small>
+              <div class="views">
+                <button id="replay">演练回放</button
+                ><button id="boxswitch" aria-pressed="true">位置框</button>
+              </div>
+            </div>
+            <canvas
+              id="screen"
+              width="1320"
+              height="730"
+              aria-label="图像与提示区域"
+            ></canvas>
+            <div class="transport">
+              <button id="back" aria-label="上一张">‹</button
+              ><input
+                type="range"
+                id="slider"
+                min="0"
+                max="0"
+                value="0"
+                aria-label="选择图片"
+              /><button id="next" aria-label="下一张">›</button
+              ><output id="pos"></output><button id="play">更换演练</button>
+            </div>
+            <div class="hint" id="hint"></div>
+            <div id="stats"></div>
+          </section>
+          <section id="log">
+            <div class="between">
+              <h2>提示记录</h2>
+              <button id="export">导出 JSON ↓</button>
+            </div>
+            <div id="rows"></div>
+            <div id="review">
+              <label
+                >人工复核<select id="verdict">
+                  <option>待复核</option>
+                  <option>保留提示</option>
+                  <option>排除提示</option>
+                  <option>需补充材料</option>
+                </select></label
+              ><button id="save">记录意见</button
+              ><small id="saved" role="status"></small>
+            </div>
+          </section>
+        </div>
+        <aside>
+          <section>
+            <h2>值班时段 <small id="clock">默认关闭</small></h2>
+            <div class="pair">
+              <label
+                >开启时长<select id="duration">
+                  <option value="10">10 秒 · 测试</option>
+                  <option value="60">1 分钟</option>
+                  <option value="300" selected>5 分钟</option>
+                  <option value="900">15 分钟</option>
+                </select></label
+              ><label
+                >停留门槛<select id="threshold">
+                  <option value="5">5 秒</option>
+                  <option value="10" selected>10 秒</option>
+                  <option value="15">15 秒</option>
+                  <option value="30">30 秒</option>
+                  <option value="60">60 秒</option>
+                </select></label
+              >
+            </div>
+            <div class="pair">
+              <label
+                >同机位间隔 · 秒<input
+                  type="number"
+                  id="step"
+                  min=".1"
+                  step=".1"
+                  max="60"
+                  value="3" /></label
+              ><label
+                >点位<select id="camera">
+                  <option>入口 A</option>
+                  <option>入口 B</option>
+                  <option>通道 C</option>
+                </select></label
+              >
+            </div>
+            <button class="wide primary" id="activate">手动开启并分析</button
+            ><button class="wide stop" id="stop" hidden>关闭本次值班</button>
+            <p class="explain">
+              关闭后仍可查看已完成的记录。刷新、主动关闭或计时结束后，未完成的分析会停止。
+            </p>
+          </section>
+          <section>
+            <h2>位置与时间</h2>
+            <div id="evidence"></div>
+            <p class="explain">
+              遮面提示至少需要 3 张不同的连续观测。重复画面、间隔超过 6
+              秒或位置改变会打断计时。大件按单张检查。
+            </p>
+          </section>
+          <section class="about">
+            <div class="between">
+              <h2>当前版本</h2>
+              <small>WEB · 1.2.0</small>
+            </div>
+            <p class="explain">
+              手动开启的时段只对当前标签页有效。默认关闭，刷新或到期关闭。公共版没有后台值守，也不使用桌面版跨窗口授权。
+            </p>
+            <a href="references.html" target="_blank" rel="noopener"
+              >模型、权重与适用范围 ↗</a
+            >
+          </section>
+        </aside>
+      </div>
+      <footer>
+        <span>守时　/　遮面停留与大件提示　·　浏览器版</span
+        ><button id="clear">清空本次记录</button>
+      </footer>
+    </main>
+    <dialog id="confirm">
+      <form method="dialog">
+        <h2>清空本次记录？</h2>
+        <p>将移除本页图片预览和复核结果，原文件保持不变。</p>
+        <div class="btns">
+          <button value="cancel">取消</button
+          ><button class="primary" value="ok">清空</button>
+        </div>
+      </form>
+    </dialog>
+  </body>
+</html>
